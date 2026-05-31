@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Athena — Investigation</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f8f7f4; color: #1a1a18; min-height: 100vh; padding: 2rem 1rem; }
+  .wrap { max-width: 720px; margin: 0 auto; }
+
+  .header { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 1.75rem; }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; background: #e6f1fb; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px; color: #185fa5; flex-shrink: 0; }
+  .claim { font-size: 16px; font-weight: 500; color: #1a1a18; margin: 0 0 4px; line-height: 1.4; }
+  .profile { font-size: 13px; color: #6b6b67; margin: 0; }
+
+  .hyp { border-left: 2px solid #185fa5; background: #e6f1fb; padding: .8rem 1rem; border-radius: 0 6px 6px 0; margin-bottom: 1rem; }
+  .hyp-label { font-size: 10px; font-weight: 600; color: #185fa5; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .hyp-text { font-size: 13px; color: #0c447c; line-height: 1.55; }
+
+  .revision { border-left: 2px solid #ba7517; background: #faeeda; padding: .8rem 1rem; border-radius: 0 6px 6px 0; margin-bottom: 1rem; display: none; }
+  .revision.visible { display: block; }
+  .rev-label { font-size: 10px; font-weight: 600; color: #854f0b; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .rev-text { font-size: 13px; color: #633806; line-height: 1.55; }
+
+  .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1rem; }
+  .meter { background: #fff; border: 0.5px solid #e0ddd6; border-radius: 8px; padding: .85rem 1rem; }
+  .m-label { font-size: 10px; color: #6b6b67; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 7px; }
+  .m-bar { height: 5px; border-radius: 3px; background: #e0ddd6; margin-bottom: 6px; overflow: hidden; }
+  .m-fill { height: 100%; border-radius: 3px; }
+  .m-val { font-size: 13px; font-weight: 500; color: #1a1a18; }
+  .strong { background: #1d9e75; }
+  .moderate { background: #ba7517; }
+  .weak { background: #a32d2d; }
+  .absent { background: #888780; }
+  .direct { background: #1d9e75; }
+  .partial { background: #ba7517; }
+  .extrapolated { background: #d85a30; }
+  .unknown { background: #888780; }
+  .established { background: #1d9e75; }
+  .in-motion { background: #ba7517; }
+  .contested { background: #d85a30; }
+  .speculative { background: #888780; }
+  .low { background: #1d9e75; }
+  .high { background: #a32d2d; }
+  .commercial { background: #7f77dd; }
+
+  .confidence { display: flex; align-items: center; gap: 16px; background: #fff; border: 0.5px solid #e0ddd6; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  .conf-score { font-size: 32px; font-weight: 500; color: #1a1a18; min-width: 52px; line-height: 1; }
+  .conf-right { flex: 1; }
+  .conf-title { font-size: 13px; font-weight: 500; color: #1a1a18; margin-bottom: 3px; }
+  .conf-sub { font-size: 12px; color: #6b6b67; line-height: 1.4; }
+
+  .section { background: #fff; border: 0.5px solid #e0ddd6; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: .85rem; }
+  .sec-label { font-size: 10px; font-weight: 600; color: #6b6b67; text-transform: uppercase; letter-spacing: .06em; margin-bottom: .55rem; }
+  .sec-body { font-size: 13px; color: #1a1a18; line-height: 1.65; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: .65rem; }
+  .tag { font-size: 11px; padding: 2px 9px; border-radius: 99px; border: 0.5px solid transparent; font-weight: 500; }
+  .tag-green { background: #eaf3de; color: #3b6d11; border-color: #c0dd97; }
+  .tag-amber { background: #faeeda; color: #854f0b; border-color: #fac775; }
+  .tag-red { background: #fcebeb; color: #a32d2d; border-color: #f7c1c1; }
+  .tag-gray { background: #f1efe8; color: #5f5e5a; border-color: #d3d1c7; }
+  .tag-purple { background: #eeedfe; color: #3c3489; border-color: #afa9ec; }
+
+  .ledger-row { display: flex; gap: 10px; padding: .45rem 0; border-bottom: 0.5px solid #f1efe8; font-size: 13px; line-height: 1.5; }
+  .ledger-row:last-child { border-bottom: none; }
+  .ledger-icon { width: 18px; flex-shrink: 0; color: #6b6b67; font-weight: 600; font-size: 12px; padding-top: 1px; }
+
+  .next { background: #f1efe8; border-radius: 8px; padding: .85rem 1rem; margin-top: .85rem; font-size: 13px; color: #1a1a18; line-height: 1.55; }
+  .next-label { font-size: 10px; font-weight: 600; color: #5f5e5a; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; }
+
+  .footer { margin-top: 2rem; font-size: 11px; color: #888780; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="avatar">A</div>
+    <div>
+      <p class="claim">"Carbon plate running shoes make a huge difference at the end of a race."</p>
+      <p class="profile">56-year-old recreational triathlete · HIM prep · run pace &lt;12 km/h · Mode A — Claim verification</p>
+    </div>
+  </div>
+
+  <div class="hyp">
+    <p class="hyp-label">Working hypothesis</p>
+    <p class="hyp-text">Carbon plate shoes improve running economy primarily through speed-dependent energy return. At sub-12 km/h, the mechanical benefit likely shrinks significantly — the "huge difference" framing is probably extrapolated from faster, younger runners and commercially amplified by the footwear industry.</p>
+  </div>
+
+  <div class="revision visible" id="revision-block">
+    <p class="rev-label">Hypothesis revised — question shifted</p>
+    <p class="rev-text">The original question was: "Do carbon plate shoes make a huge difference?" The evidence forces a reframe. The real question is: "Does a ~1% running economy gain — at a pace where the mechanism is least efficient, with ~30% individual non-responder rate, and a documented injury risk for unfamiliar loading patterns — constitute a 'huge difference' for a 56-year-old at &lt;12 km/h?" The mechanism is real. The magnitude for your profile is not huge. The investigation shifts from "does it work?" to "does the effect size justify the cost and risk for this specific athlete?"</p>
+  </div>
+
+  <div class="meters">
+    <div class="meter">
+      <p class="m-label">Evidence quality</p>
+      <div class="m-bar"><div class="m-fill moderate" style="width:65%"></div></div>
+      <p class="m-val">Moderate</p>
+    </div>
+    <div class="meter">
+      <p class="m-label">Applies to your profile</p>
+      <div class="m-bar"><div class="m-fill extrapolated" style="width:35%"></div></div>
+      <p class="m-val">Extrapolated</p>
+    </div>
+    <div class="meter">
+      <p class="m-label">Claim stability</p>
+      <div class="m-bar"><div class="m-fill in-motion" style="width:60%"></div></div>
+      <p class="m-val">In motion</p>
+    </div>
+    <div class="meter">
+      <p class="m-label">Amplification risk</p>
+      <div class="m-bar"><div class="m-fill high" style="width:80%"></div></div>
+      <p class="m-val">High</p>
+    </div>
+  </div>
+
+  <div class="confidence">
+    <div class="conf-score">3/10</div>
+    <div class="conf-right">
+      <p class="conf-title">Modest gain, not a huge difference</p>
+      <p class="conf-sub">For a 56-year-old triathlete running under 12 km/h, the best available evidence points to a ~1% economy gain if you are a responder — roughly 1–2 minutes on a HIM run leg. That is the ceiling, not the floor, and ~30% of recreational runners showed no gain or worse economy in at least one study.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-label">What the evidence shows</p>
+    <p class="sec-body">The mechanism is established at faster paces: carbon plate combined with PEBA foam (e.g., ZoomX, LightStrike Pro) stores and returns elastic energy during ground contact, improving running economy by 2.7–4.2% at 14–18 km/h (Tier 1, multiple studies). The effect is speed-dependent — at 12 km/h, one study measured a 1.4% economy improvement; at 10 km/h, ~0.9%. These are smaller and represent a single shoe (Nike Vaporfly Next% 2), not a universal finding across all carbon models. A 2025 meta-analysis (Tier 1, Frontiers in Sports) found an average ~2–3% metabolic benefit across studies, but the study pool skews toward faster, younger, trained runners. A 2024 MDPI study on 21 amateur triathletes (both sexes, individual training and race paces) found improvements in running economy across multiple brands — but the paces tested were the athletes' individual thresholds, likely above 12 km/h for most. At sub-12 km/h, the plate does not load and unload at its optimal frequency. The energy return mechanism requires ground reaction forces and stride mechanics that slow recreational paces do not generate. The "legs already cooked from the bike" argument — that carbon shoes offset accumulated fatigue in a triathlon context — is directionally plausible but is practitioner claim only, not controlled evidence. No study has tested carbon shoe economy specifically after a HIM swim and bike leg.</p>
+    <div class="tags">
+      <span class="tag tag-green">Mechanism: established (faster paces)</span>
+      <span class="tag tag-amber">Effect at &lt;12 km/h: 0.9–1.4% (single studies)</span>
+      <span class="tag tag-red">Masters 50+ population: not studied directly</span>
+      <span class="tag tag-red">HIM-specific fatigue offset: not controlled evidence</span>
+      <span class="tag tag-amber">Individual variability: significant (~30% non-responders)</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-label">Where sources conflict</p>
+    <p class="sec-body">
+      <strong>Conflict 1 — Recreational vs. elite responders:</strong> Some research argues recreational runners benefit as much or more than elites because their less-efficient baseline biomechanics leave more room for shoe-driven improvement. Opposing evidence shows that ~31% of recreational runners in at least one study had worse running economy in carbon shoes — likely because altered gait mechanics don't suit all biomechanical profiles. The direction of the effect is genuinely unpredictable without individual testing.
+      <br><br>
+      <strong>Conflict 2 — Meta-analysis vs. slow-pace studies:</strong> The 2025 meta-analysis reports a ~2–3% benefit on average. Individual slow-pace studies report 0.9–1.4%. These are not contradictory — the meta-analysis average is pulled upward by faster-speed studies. But the meta-analysis figure is frequently cited without the speed caveat, creating a misleading impression for slow runners.
+      <br><br>
+      <strong>Conflict 3 — Injury risk:</strong> Multiple sources report altered load distribution (forefoot/calf/knee) and documented bone stress injuries in recreational runners transitioning to carbon shoes. Other sources report no increased injury risk at equivalent training loads. The conflict is unresolved — most injury data is anecdotal or retrospective, not from controlled trials. For a 56-year-old with longer bone recovery times, this gap is not trivial.
+    </p>
+  </div>
+
+  <div class="section">
+    <p class="sec-label">Amplification trace</p>
+    <p class="sec-body">
+      <strong>Origin:</strong> Scientific origin — Nike's Breaking2 project (2017) and Kipchoge's sub-2-hour attempt seeded the carbon plate narrative. Early peer-reviewed research followed, predominantly on elite male runners at race paces of 14–20 km/h. The mechanism is legitimate at those speeds.
+      <br><br>
+      <strong>Travel path:</strong> Elite research → running media (Runner's World, Triathlete) → triathlon coaching platforms → social media content → algorithm amplification → universal prescription. At each step: pace specificity was dropped, population was generalized, and the commercial angle sharpened. "Works for Kipchoge at 21 km/h" became "works for everyone at every pace."
+      <br><br>
+      <strong>Volume check:</strong> Massively disproportionate. The claim is omnipresent across triathlon media despite the fact that the evidence for slow recreational runners is thin, speed-constrained, and highly variable. Every triathlon gear review, coaching platform, and social media triathlete account features carbon shoes as essential. The volume is not commensurate with the evidence for athletes running under 12 km/h.
+      <br><br>
+      <strong>Beneficiary check:</strong> Nike, Adidas, ASICS, HOKA, Saucony, New Balance — all have premium carbon plate lines priced €200–350+. Triathlon media is heavily affiliate-revenue dependent: every "best carbon shoe for triathletes" article generates commission. Coaching platforms that recommend them build authority. The entire footwear industry benefits from the belief that carbon plates are essential at all speeds and all levels. That is a structural incentive, not a conspiracy — but it is the reason "huge difference" has become the default framing regardless of pace.
+    </p>
+    <div class="tags">
+      <span class="tag tag-green">Origin: legitimate scientific research</span>
+      <span class="tag tag-red">Pace specificity: dropped in translation</span>
+      <span class="tag tag-red">Population generalization: elite → all runners</span>
+      <span class="tag tag-purple">Commercial amplification: very high (all major brands, affiliate media)</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-label">Absence audit</p>
+    <p class="sec-body">
+      <strong>No RCT on masters athletes (50+) with carbon shoes at sub-12 km/h.</strong> Absence type: structural. Masters recreational runners are chronically understudied because they are harder to recruit, show more variance, and produce less dramatic results than young elite athletes. The absence is not random — it reflects who gets studied in sports science.
+      <br><br>
+      <strong>No controlled study on running economy after a HIM swim+bike leg.</strong> Absence type: significant. The claim that carbon shoes uniquely help when legs are "cooked" from prior swim and bike effort is the most relevant HIM-specific argument — and there is no Tier 1 or Tier 2 evidence testing it under those conditions. Plausible mechanism; zero controlled support.
+      <br><br>
+      <strong>No long-term injury data on recreational 50+ runners using carbon shoes as primary race shoe.</strong> Absence type: significant. Bone stress injury risk with altered load distribution is documented anecdotally and in small retrospective studies. For a 56-year-old with age-related bone density reduction and longer tissue repair timelines, the absence of controlled injury data is not a green light — it is an unresolved risk.
+    </p>
+  </div>
+
+  <div class="section">
+    <p class="sec-label">What this investigation cannot tell you</p>
+    <p class="sec-body">
+      <strong>Whether you are a responder.</strong> Approximately 30% of recreational runners show no benefit or negative economy with carbon shoes. The only way to know which group you fall into is personal testing: run a known course or treadmill protocol at your HIM race pace in your current shoes, then repeat in carbon shoes. Without that test, you are buying a probability, not a guarantee.
+      <br><br>
+      <strong>Whether the gain persists under HIM fatigue conditions.</strong> Running economy data is typically collected fresh, on a treadmill, after a short warm-up. Your HIM run starts after 1.9km of swimming and 90km of cycling. No study has measured carbon shoe economy benefit under those conditions. The fatigue-offset argument is practitioner inference, not measured data.
+      <br><br>
+      <strong>Your individual injury risk.</strong> Carbon shoes shift load toward the forefoot and calf. If your current training has not prepared those structures for that loading pattern, racing in carbon shoes without a proper adaptation period increases injury risk. A physiotherapist with running gait analysis experience can assess your specific vulnerability — this investigation cannot.
+    </p>
+  </div>
+
+  <div class="section">
+    <p class="sec-label">Research ledger</p>
+    <div class="ledger-row"><div class="ledger-icon">✓</div><div><strong>What I know:</strong> The carbon plate + PEBA foam energy return mechanism is real and established at faster paces (Tier 1). At 12 km/h, the best single-shoe study shows ~1.4% economy improvement. A 2025 meta-analysis shows ~2–3% average benefit, but that figure is pace-biased upward. Individual non-responder rate in recreational runners is ~30%. Injury risk from altered load distribution is documented in case reports and a 2023 PMC study on bone stress injuries.</div></div>
+    <div class="ledger-row"><div class="ledger-icon">?</div><div><strong>What I don't know:</strong> Whether the economy benefit survives accumulated HIM fatigue. Whether a 56-year-old at sub-12 km/h is more or less likely to be a responder than the studied recreational populations. The injury risk profile specific to masters athletes with altered bone recovery. Whether any carbon shoe model (not just Vaporfly) has been tested at this pace with this population.</div></div>
+    <div class="ledger-row"><div class="ledger-icon">↻</div><div><strong>What would flip the conclusion:</strong> A controlled study showing carbon shoes produce ≥3% economy benefit specifically in 50+ recreational triathletes at sub-12 km/h under post-bike fatigue conditions would justify "meaningful difference." What would further tighten the conclusion against: a personal test showing you are a non-responder, or a gait assessment flagging high forefoot/calf load vulnerability.</div></div>
+  </div>
+
+  <div class="next">
+    <p class="next-label">One specific next step</p>
+    Before purchasing: find a specialty running store or sports lab that allows a treadmill test in carbon shoes at your HIM race pace (10–12 km/h). Run 10–15 minutes in your current shoes, then 10–15 minutes in the carbon model you are considering, at the same pace. Compare perceived effort and heart rate. If no difference is detectable, you are likely a non-responder and €250+ will not change your HIM chrono. If there is a meaningful perceived reduction in effort, the purchase has evidence behind it for your specific profile — but still build in a 4–6 week adaptation period before racing in them.
+  </div>
+
+  <p class="footer">Athena · Sports performance claim investigator · For recreational and competitive athletes 40–60 · Investigation date: 2026-05-31</p>
+
+</div>
+
+<script>
+  function showRevision() {
+    document.getElementById('revision-block').classList.add('visible');
+  }
+  showRevision();
+</script>
+</body>
+</html>

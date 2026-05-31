@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Athena — Investigation</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { color-scheme: light; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f8f7f4; color: #1a1a18; min-height: 100vh; padding: 2rem 1rem; }
+  .wrap { max-width: 720px; margin: 0 auto; }
+
+  .header { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 1.75rem; }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; background: #e6f1fb; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px; color: #185fa5; flex-shrink: 0; }
+  .claim { font-size: 16px; font-weight: 500; color: #1a1a18; margin: 0 0 4px; line-height: 1.4; }
+  .profile { font-size: 13px; color: #6b6b67; margin: 0; }
+
+  .hyp { border-left: 2px solid #185fa5; background: #e6f1fb; padding: .8rem 1rem; border-radius: 0 6px 6px 0; margin-bottom: 1rem; }
+  .hyp-label { font-size: 10px; font-weight: 600; color: #185fa5; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .hyp-text { font-size: 13px; color: #0c447c; line-height: 1.55; }
+
+  .revision { border-left: 2px solid #ba7517; background: #faeeda; padding: .8rem 1rem; border-radius: 0 6px 6px 0; margin-bottom: 1rem; display: none; }
+  .revision.visible { display: block; }
+  .rev-label { font-size: 10px; font-weight: 600; color: #854f0b; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .rev-text { font-size: 13px; color: #633806; line-height: 1.55; }
+
+  .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1rem; }
+  .meter { background: #fff; border: 0.5px solid #e0ddd6; border-radius: 8px; padding: .85rem 1rem; }
+  .m-label { font-size: 10px; color: #6b6b67; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 7px; }
+  .m-bar { height: 5px; border-radius: 3px; background: #e0ddd6; margin-bottom: 6px; overflow: hidden; }
+  .m-fill { height: 100%; border-radius: 3px; }
+  .m-val { font-size: 13px; font-weight: 500; color: #1a1a18; }
+  .strong { background: #1d9e75; }
+  .moderate { background: #ba7517; }
+  .weak { background: #a32d2d; }
+  .absent { background: #888780; }
+  .direct { background: #1d9e75; }
+  .partial { background: #ba7517; }
+  .extrapolated { background: #d85a30; }
+  .unknown { background: #888780; }
+  .established { background: #1d9e75; }
+  .in-motion { background: #ba7517; }
+  .contested { background: #d85a30; }
+  .speculative { background: #888780; }
+  .low { background: #1d9e75; }
+  .high { background: #a32d2d; }
+  .commercial { background: #7f77dd; }
+
+  .confidence { display: flex; align-items: center; gap: 16px; background: #fff; border: 0.5px solid #e0ddd6; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  .conf-score { font-size: 32px; font-weight: 500; color: #1a1a18; min-width: 52px; line-height: 1; }
+  .conf-right { flex: 1; }
+  .conf-title { font-size: 13px; font-weight: 500; color: #1a1a18; margin-bottom: 3px; }
+  .conf-sub { font-size: 12px; color: #6b6b67; line-height: 1.4; }
+
+  .section { background: #fff; border: 0.5px solid #e0ddd6; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: .85rem; }
+  .sec-label { font-size: 10px; font-weight: 600; color: #6b6b67; text-transform: uppercase; letter-spacing: .06em; margin-bottom: .55rem; }
+  .sec-body { font-size: 13px; color: #1a1a18; line-height: 1.65; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: .65rem; }
+  .tag { font-size: 11px; padding: 2px 9px; border-radius: 99px; border: 0.5px solid transparent; font-weight: 500; }
+  .tag-green { background: #eaf3de; color: #3b6d11; border-color: #c0dd97; }
+  .tag-amber { background: #faeeda; color: #854f0b; border-color: #fac775; }
+  .tag-red { background: #fcebeb; color: #a32d2d; border-color: #f7c1c1; }
+  .tag-gray { background: #f1efe8; color: #5f5e5a; border-color: #d3d1c7; }
+  .tag-purple { background: #eeedfe; color: #3c3489; border-color: #afa9ec; }
+
+  .ledger-row { display: flex; gap: 10px; padding: .45rem 0; border-bottom: 0.5px solid #f1efe8; font-size: 13px; line-height: 1.5; }
+  .ledger-row:last-child { border-bottom: none; }
+  .ledger-icon { width: 18px; flex-shrink: 0; color: #6b6b67; font-weight: 600; font-size: 12px; padding-top: 1px; }
+
+  .next { background: #f1efe8; border-radius: 8px; padding: .85rem 1rem; margin-top: .85rem; font-size: 13px; color: #1a1a18; line-height: 1.55; }
+  .next-label { font-size: 10px; font-weight: 600; color: #5f5e5a; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; }
+
+  .footer { margin-top: 2rem; font-size: 11px; color: #888780; text-align: center; }
+  .assumption-note { font-size: 11px; color: #888780; background: #f1efe8; border-radius: 6px; padding: 6px 10px; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="avatar">A</div>
+    <div>
+      <p class="claim">"A caffeine gel during a marathon will improve my performance"</p>
+      <p class="profile">56 yo · Recreational triathlete (Olympic), targeting HIM, &lt;10 hr/week · Mode A — Claim verification + Mode B — Protocol evaluation</p>
+    </div>
+  </div>
+
+  <p class="assumption-note">⚠ Named assumption: caffeine gel experience not stated — investigation treats this as a first-adoption evaluation. Claim source unknown — amplification trace proceeds without origin-platform data.</p>
+
+  <div class="hyp">
+    <p class="hyp-label">Working hypothesis</p>
+    <p class="hyp-text">Caffeine's ergogenic effect via adenosine receptor blockade is one of the most robustly supported mechanisms in sports science — but the question as framed assumes benefit, while the evidence shows high individual variability (±14.65%) and a meaningful, underreported GI risk at marathon race effort that is especially relevant for a recreational athlete with an untrained gut.</p>
+  </div>
+
+  <div class="revision visible" id="revision-block">
+    <p class="rev-label">Hypothesis revised — question shifted</p>
+    <p class="rev-text">The original question was: <em>"How will caffeine improve my performance?"</em> — this encodes a guaranteed benefit. The evidence shifts the question to: <em>"Under what specific conditions, dose, and preparation does caffeine help rather than harm my marathon, given I am 56, recreational, &lt;10hr/week, and have not established gut tolerance at race effort?"</em> The mechanism is real. The individual outcome is not assured.</p>
+  </div>
+
+  <div class="meters">
+    <div class="meter">
+      <p class="m-label">Evidence quality</p>
+      <div class="m-bar"><div class="m-fill moderate" style="width:65%"></div></div>
+      <p class="m-val">Moderate</p>
+    </div>
+    <div class="meter">
+      <p class="m-label">Applies to your profile</p>
+      <div class="m-bar"><div class="m-fill extrapolated" style="width:35%"></div></div>
+      <p class="m-val">Extrapolated</p>
+    </div>
+    <div class="meter">
+      <p class="m-label">Claim stability</p>
+      <div class="m-bar"><div class="m-fill in-motion" style="width:60%"></div></div>
+      <p class="m-val">In motion</p>
+    </div>
+    <div class="meter">
+      <p class="m-label">Amplification risk</p>
+      <div class="m-bar"><div class="m-fill high" style="width:80%"></div></div>
+      <p class="m-val">High</p>
+    </div>
+  </div>
+
+  <div class="confidence">
+    <div class="conf-score">5/10</div>
+    <div class="conf-right">
+      <p class="conf-title">Mechanism is real — your individual outcome is not yet known</p>
+      <p class="conf-sub">For a 56-year-old recreational triathlete at &lt;10hr/week entering a standalone marathon, the performance gain from caffeine gels is plausible but unconfirmed until you have tested dose, timing, and gut response at race effort in training — none of which has been done yet.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-label">What the evidence shows</p>
+    <p class="sec-body">
+      The caffeine-endurance performance link is one of the most replicated findings in sports science. The mechanism is unambiguous: caffeine blocks adenosine receptors, reducing perceived effort and central fatigue, and enhances fat oxidation — delaying glycogen depletion. Across multiple systematic reviews and meta-analyses (Tier 1), the mean performance improvement for endurance events is approximately 2–3% on time-trial completion time, with low-dose caffeine (~3 mg/kg) outperforming higher doses in recent network meta-analysis. A running-specific meta-analysis found a mean 17% improvement in time-to-exhaustion tests — but with a standard deviation of ±14.65%, meaning a meaningful proportion of subjects saw no benefit or degradation. This variance is the critical underreported finding: the effect is real at a population level but highly individual.
+      <br><br>
+      For timing, the pharmacokinetic profile is well-established: peak plasma concentration arrives 45–60 minutes after ingestion, with a half-life of approximately 4–5 hours. For a marathon lasting 4+ hours (a realistic target at your training volume and age), practitioner consensus (Tier 2) points toward first gel at 60 minutes and a second at 120 minutes, with 50–100 mg per dose — not the front-loaded pre-race bolus strategy popularised in shorter events.
+      <br><br>
+      The underweighted finding: a recently published study (PMC12631023, 2025) found caffeine <em>exacerbates exercise-induced gut cell damage</em> during endurance exercise and that this is modulated by ADORA2A genotype — not the more commonly tested CYP1A2 gene. GI distress is reported in 30–90% of endurance athletes during high-intensity running. At doses above 6.1 mg/kg, GI symptoms 24 hours post-exercise occurred in 72% of subjects. At your training volume (&lt;10 hr/week) and age, gut adaptation to race-pace fuelling is unlikely to be robust. This risk is almost entirely absent from popular coverage of caffeine and marathon performance.
+    </p>
+    <div class="tags">
+      <span class="tag tag-green">Mechanism: established (Tier 1)</span>
+      <span class="tag tag-amber">Mean effect: ~2–3% time-trial improvement</span>
+      <span class="tag tag-amber">Individual variance: ±14.65% — high</span>
+      <span class="tag tag-red">Masters (56yo) population: not studied — extrapolated</span>
+      <span class="tag tag-red">GI damage risk: emerging Tier 1 signal (2025)</span>
+      <span class="tag tag-gray">Recreational triathlete-specific data: absent</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-label">Where sources conflict</p>
+    <p class="sec-body">
+      <strong>Conflict 1 — Dose optimum:</strong> Tier 1 meta-analyses (network meta-analysis, 2024) identify low dose (~3 mg/kg) as outperforming moderate and high doses for time-trial performance. Practitioner guidance and popular gel protocols frequently recommend 50–100 mg flat (not weight-adjusted), which for lighter athletes (55–65 kg) maps to 0.8–1.8 mg/kg — below the threshold where performance effects are consistently demonstrated. For heavier athletes it risks overshooting. The flat-dose convention is convenience-based, not evidence-based.
+      <br><br>
+      <strong>Conflict 2 — GI risk framing:</strong> Performance-focused Tier 1 literature (meta-analyses) treats GI tolerance as an individual variable to manage but not a primary finding. The emerging Tier 1 literature on gut cell damage (PMC12631023, 2025) reframes GI risk as a genotype-dependent structural risk — not merely a comfort issue. These two bodies of evidence have not yet been synthesised in mainstream guidance. Popular coverage follows the performance literature and ignores the gut damage signal almost entirely.
+      <br><br>
+      <strong>Conflict 3 — Pre-race vs. in-race strategy:</strong> Research on caffeine for shorter events (≤2hr) supports a pre-race bolus (60 min before start). Marathon-specific practitioner guidance recommends in-race dosing across the second half. These are different protocols, and the RCT evidence for the in-race multi-dose marathon strategy specifically is thin — most marathon-relevant data is extrapolated from laboratory time-trial studies, not actual marathon field conditions.
+    </p>
+  </div>
+
+  <div class="section">
+    <p class="sec-label">Amplification trace</p>
+    <p class="sec-body">
+      <strong>Origin:</strong> Scientific. The caffeine-performance link traces to peer-reviewed physiology research from the 1970s onward, consolidated by a landmark Sports Medicine meta-analysis (2018, Springer) and updated repeatedly since. The mechanism is uncontested at origin.
+      <br><br>
+      <strong>Travel path:</strong> Research → sports nutrition textbooks → elite coaching practice → sports nutrition brands (Maurten, SiS, GU Energy) → running magazines and apps → social media and running community → your feed. Key translation loss occurred between elite-lab conditions and recreational field conditions: the "2–3% improvement" figure is from laboratory time-trials on trained (not recreational) subjects at controlled intensities — not from recreational runners in self-paced marathon conditions. Uncertainty language ("may improve," "on average") was dropped. The GI risk finding has not yet meaningfully entered the popular translation chain.
+      <br><br>
+      <strong>Volume check:</strong> Discussion volume is significantly disproportionate to evidence strength for your specific profile. The mechanism is strongly supported; the application to a 56-year-old, &lt;10 hr/week recreational triathlete in a standalone marathon is extrapolated. The popular narrative presents certainty the data does not support for this population.
+      <br><br>
+      <strong>Beneficiary check:</strong> Energy gel manufacturers (GU Energy, Maurten, SiS, Precision Hydration, Torq) sell caffeine gels at premium price points and fund athlete ambassador programs. The "caffeine works" narrative directly drives product adoption. Caffeine gel content on running platforms is saturated with affiliate and sponsored material. No named researcher benefits disproportionately — but the commercial ecosystem has strong incentive to keep dose-timing guidance simple and adoption barriers low, which suppresses the nuance around gut tolerance testing and genotype-dependent risk.
+    </p>
+    <div class="tags">
+      <span class="tag tag-green">Origin: legitimate scientific</span>
+      <span class="tag tag-red">Translation loss: recreational/masters specificity dropped</span>
+      <span class="tag tag-red">GI risk signal: absent from popular chain</span>
+      <span class="tag tag-purple">Commercial amplification: gel manufacturers — significant</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-label">Absence audit</p>
+    <p class="sec-body">
+      <strong>Masters athletes (50–60) in caffeine RCTs:</strong> Structurally absent. Primary sports science RCT populations are university-age or young competitive athletes. The physiological differences at 56 that matter here — reduced hepatic clearance rates affecting caffeine half-life, altered adenosine receptor sensitivity with age, and lower gut motility — are not studied in the caffeine-performance literature. This is a structural absence, not a random gap. The research community has not prioritised this population.
+      <br><br>
+      <strong>Recreational runners (&lt;10 hr/week) in marathon caffeine protocols:</strong> Absent. All marathon-relevant caffeine studies are conducted on trained runners or athletes with significantly higher weekly volume. Extrapolation assumes adaptation level does not modulate caffeine response — an assumption that is unvalidated.
+      <br><br>
+      <strong>ADORA2A genotype in performance literature:</strong> Almost entirely absent. The genotype-dependent GI damage finding (2025) is preliminary and has not been integrated into dose-timing recommendations. You have no way of knowing your genotype without testing. This absence is significant: the most common guidance ("everyone should try caffeine gels") implicitly ignores a biological variable that may determine whether you gain 2% or lose time to a GI incident.
+      <br><br>
+      <strong>In-race multi-dose protocol for &gt;4hr marathon finishers:</strong> Largely absent. Most time-trial research is 30–90 minutes. The pharmacokinetics in a 4hr+ race — where you cross multiple caffeine half-lives and your gut is under sustained mechanical stress — are extrapolated, not directly studied.
+    </p>
+  </div>
+
+  <div class="section">
+    <p class="sec-label">What this investigation cannot tell you</p>
+    <p class="sec-body">
+      <strong>Your individual response magnitude:</strong> The ±14.65% individual variance means the evidence cannot predict whether you will gain 3%, 0%, or experience a performance decrement. The only way to determine this is structured self-experimentation in training — specifically in long runs at marathon race effort, not easy-pace runs, where gut stress is fundamentally different.
+      <br><br>
+      <strong>Your ADORA2A genotype and GI damage risk:</strong> The new gut damage signal is genotype-dependent. Commercial genetic tests (e.g., 23andMe, Athletic Greens genome panels) report CYP1A2 (caffeine metabolism speed) but not necessarily ADORA2A. The specific risk stratification for your genotype cannot be established without testing not commonly available in consumer panels.
+      <br><br>
+      <strong>Your optimal dose for your body weight at race effort:</strong> If your weight is approximately 70–80 kg, the Tier 1-supported dose range is 210–480 mg across the race. Standard gels contain 25–75 mg. The arithmetic matters — and it has to be validated in training, not on race day.
+      <br><br>
+      <strong>Whether the benefit persists if you are a habitual daily caffeine consumer:</strong> High daily caffeine intake (≥400 mg/day from coffee, tea, pre-workout) attenuates the ergogenic effect. The research on whether a wash-out period (typically 5–7 days abstinence) is worth the discomfort for recreational athletes is inconclusive. This variable is completely unknown from the information provided.
+    </p>
+  </div>
+
+  <div class="section">
+    <p class="sec-label">Research ledger</p>
+    <div class="ledger-row">
+      <div class="ledger-icon">✓</div>
+      <div>The ergogenic mechanism is established (Tier 1): adenosine receptor blockade reduces perceived effort and central fatigue. Mean 2–3% improvement on time-trial completion is the most reliable headline figure. Timing peak (45–60 min post-ingestion) and half-life (~4–5 hrs) are well-characterised pharmacokinetics. In-race multi-dose strategy for marathon is practitioner-supported (Tier 2).</div>
+    </div>
+    <div class="ledger-row">
+      <div class="ledger-icon">?</div>
+      <div>Your individual response magnitude (high variance population data cannot resolve this). Your GI damage risk profile by genotype. Whether your gut can handle caffeine at marathon race effort without training specifically for it. Your habitual caffeine intake and whether attenuation applies to you. Optimal weight-adjusted dose for your specific body mass.</div>
+    </div>
+    <div class="ledger-row">
+      <div class="ledger-icon">↻</div>
+      <div>The conclusion flips from "try it" to "do not use on race day" if: (a) your gut trials at long-run race effort produce GI symptoms even at low dose, OR (b) you are a high daily caffeine consumer and the ergogenic effect is largely attenuated, OR (c) you experience anxiety, elevated HR, or disrupted sleep patterns — all more pronounced at 56 than in younger study populations due to altered adenosine dynamics with age.</div>
+    </div>
+  </div>
+
+  <div class="next">
+    <p class="next-label">One specific next step</p>
+    Run two structured caffeine trials in your long training runs before committing to a race-day strategy: first at a conservative dose (1.5–2 mg/kg, timed at 60 minutes into the run) at goal marathon pace — not easy pace — to test gut response and perceived effort under the actual stress conditions of your target event. Do not test on race day for the first time. Document HR, perceived effort, and any GI symptoms. These two data points tell you more than any population average.
+  </div>
+
+  <p class="footer">Athena · Sports performance claim investigator · For recreational and competitive athletes 40–60 · Investigation date: 31 May 2026</p>
+
+</div>
+
+<script>
+  function showRevision() {
+    document.getElementById('revision-block').classList.add('visible');
+  }
+  showRevision();
+</script>
+</body>
+</html>
