@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ATHENA — XVI Sports Intelligence · Claim Investigator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --red-900:    #5a0000;
+      --red-800:    #7a0000;
+      --red-700:    #8B0000;
+      --red-600:    #a30000;
+      --red-500:    #c20000;
+      --red-400:    #e03030;
+      --red-bright: #ff3333;
+      --bg:         #0e0c0c;
+      --bg-card:    #161212;
+      --bg-raised:  #1d1818;
+      --border:     #2e2424;
+      --border-light: #3d2f2f;
+      --text-primary:   #f0ebe8;
+      --text-secondary: #bdb0ac;
+      --text-muted:     #7a6868;
+      --text-dim:       #4a3a3a;
+      --font-display: 'Bebas Neue', 'Impact', sans-serif;
+      --font-ui:      'Barlow Condensed', sans-serif;
+      --font-body:    'Barlow', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-size: 18px;
+      line-height: 1.85;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Noise + vignette overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.5) 100%),
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body > * { position: relative; z-index: 1; }
+
+    /* ── TOPBAR ─────────────────────────────────────────── */
+    .topbar {
+      width: 100%;
+      background: #0a0808;
+      border-bottom: 2px solid var(--red-700);
+      height: 72px;
+      padding: 0 64px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 24px rgba(139,0,0,0.25);
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .brand-logo {
+      height: 42px;
+      width: auto;
+      filter: drop-shadow(0 0 10px rgba(194,0,0,0.5));
+    }
+
+    .brand-divider {
+      width: 2px;
+      height: 36px;
+      background: var(--red-700);
+      flex-shrink: 0;
+    }
+
+    .tool-name {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      letter-spacing: 0.18em;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .tool-sub {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--red-600);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    /* ── SECTION DIVIDER ────────────────────────────────── */
+    .section-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--red-800), transparent);
+      opacity: 0.7;
+      margin: 0.4rem 0 1.2rem;
+    }
+
+    /* ── SHARED SECTION STYLES ─────────────────────────── */
+    .sec-label {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      letter-spacing: 0.1em;
+      color: var(--red-bright);
+      text-shadow: 0 0 20px rgba(255,51,51,0.2);
+      border-bottom: 1px solid var(--red-900);
+      padding-bottom: 0.6rem;
+      margin-bottom: 1.2rem;
+    }
+
+    /* ── HERO ───────────────────────────────────────────── */
+    .hero {
+      padding: 96px 64px 80px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--red-600);
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+
+    .hero-headline {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 6vw, 5.5rem);
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+      line-height: 1.05;
+      max-width: 900px;
+      margin-bottom: 28px;
+    }
+
+    .hero-headline span {
+      color: var(--red-bright);
+      text-shadow: 0 0 28px rgba(255,51,51,0.3);
+    }
+
+    .hero-sub {
+      font-family: var(--font-body);
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      max-width: 680px;
+      margin-bottom: 48px;
+    }
+
+    .hero-sub strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .cta-group {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      letter-spacing: 0.12em;
+      color: var(--text-primary);
+      background: var(--red-700);
+      border: 2px solid var(--red-600);
+      border-radius: 4px;
+      padding: 14px 40px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: background 250ms ease, border-color 250ms ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--red-600);
+      border-color: var(--red-500);
+    }
+
+    .btn-secondary {
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      text-decoration: none;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 2px;
+      transition: color 250ms ease, border-color 250ms ease;
+    }
+
+    .btn-secondary:hover {
+      color: var(--text-secondary);
+      border-color: var(--border-light);
+    }
+
+    /* ── PROBLEM ────────────────────────────────────────── */
+    .problem-section {
+      padding: 80px 64px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .problem-callout {
+      background: linear-gradient(90deg, rgba(139,0,0,0.14) 0%, rgba(139,0,0,0.03) 60%);
+      border-left: 4px solid var(--red-700);
+      border-radius: 0 8px 8px 0;
+      padding: 24px 28px;
+      margin-bottom: 2rem;
+    }
+
+    .problem-callout .callout-label {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      letter-spacing: 0.12em;
+      color: var(--red-bright);
+      margin-bottom: 10px;
+    }
+
+    .problem-callout p {
+      font-size: 18px;
+      color: var(--text-secondary);
+      line-height: 1.85;
+    }
+
+    .problem-callout p strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .problem-body {
+      max-width: 780px;
+    }
+
+    .problem-body p {
+      margin-bottom: 1.2rem;
+      color: var(--text-secondary);
+    }
+
+    .problem-body p:last-child { margin-bottom: 0; }
+
+    /* ── SOLUTION ───────────────────────────────────────── */
+    .solution-section {
+      padding: 80px 64px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 2rem;
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.6rem 1.8rem;
+      transition: border-color 250ms ease;
+    }
+
+    .feature-card:hover { border-color: var(--border-light); }
+
+    .feature-label {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      letter-spacing: 0.1em;
+      color: var(--red-bright);
+      text-shadow: 0 0 16px rgba(255,51,51,0.15);
+      margin-bottom: 10px;
+    }
+
+    .feature-card p {
+      font-size: 17px;
+      color: var(--text-secondary);
+      line-height: 1.75;
+    }
+
+    /* Differentiator callout */
+    .diff-block {
+      background: var(--bg-raised);
+      border: 1px solid var(--red-700);
+      border-left: 4px solid var(--red-500);
+      border-radius: 10px;
+      padding: 1.6rem 1.8rem;
+      margin-top: 2rem;
+      box-shadow: inset 0 0 28px rgba(139,0,0,0.06);
+    }
+
+    .diff-block .diff-label {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--red-600);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .diff-block p {
+      font-size: 18px;
+      color: var(--text-secondary);
+      line-height: 1.85;
+    }
+
+    .diff-block p strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* ── IMPACT ─────────────────────────────────────────── */
+    .impact-section {
+      padding: 80px 64px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .impact-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin-top: 1.6rem;
+      max-width: 820px;
+    }
+
+    .impact-row {
+      display: flex;
+      gap: 20px;
+      padding: 1.2rem 0;
+      border-bottom: 1px solid var(--border);
+      align-items: flex-start;
+    }
+
+    .impact-row:last-child { border-bottom: none; }
+
+    .impact-icon {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      color: var(--red-bright);
+      width: 32px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .impact-text strong {
+      display: block;
+      font-family: var(--font-body);
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .impact-text p {
+      font-size: 17px;
+      color: var(--text-secondary);
+      line-height: 1.75;
+    }
+
+    /* Before/After */
+    .before-after {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 2.4rem;
+    }
+
+    .ba-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.4rem 1.6rem;
+    }
+
+    .ba-label {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .ba-label.before { color: var(--text-muted); }
+    .ba-label.after  { color: var(--red-bright); }
+
+    .ba-card p {
+      font-size: 17px;
+      color: var(--text-secondary);
+      line-height: 1.75;
+    }
+
+    /* ── SECONDARY CTA ──────────────────────────────────── */
+    .cta-section {
+      padding: 96px 64px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .cta-headline {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+      line-height: 1.1;
+      max-width: 700px;
+    }
+
+    .cta-headline span { color: var(--red-bright); text-shadow: 0 0 24px rgba(255,51,51,0.3); }
+
+    .cta-sub {
+      font-size: 18px;
+      color: var(--text-secondary);
+      max-width: 560px;
+      line-height: 1.7;
+    }
+
+    /* ── FOOTER ─────────────────────────────────────────── */
+    .footer {
+      padding: 40px 64px;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .footer::before, .footer::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── RESPONSIVE ─────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .topbar { padding: 0 32px; }
+      .hero, .problem-section, .solution-section, .impact-section, .cta-section { padding-left: 32px; padding-right: 32px; }
+      .footer { padding-left: 32px; padding-right: 32px; }
+      .before-after { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 0 20px; height: 60px; }
+      .tool-name { font-size: 1.4rem; }
+      .hero, .problem-section, .solution-section, .impact-section, .cta-section { padding-left: 20px; padding-right: 20px; padding-top: 56px; padding-bottom: 56px; }
+      .footer { padding-left: 20px; padding-right: 20px; }
+      .hero-headline { font-size: 2.6rem; }
+      .cta-group { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOPBAR -->
+  <nav class="topbar">
+    <!-- Replace src with actual XVI logo path when deploying -->
+    <svg class="brand-logo" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="height:42px;width:auto;filter:drop-shadow(0 0 10px rgba(194,0,0,0.5))">
+      <rect x="4" y="4" width="112" height="112" rx="16" ry="16" fill="none" stroke="#8B0000" stroke-width="5"/>
+      <text x="50%" y="72%" dominant-baseline="middle" text-anchor="middle" font-family="'Bebas Neue', Impact, sans-serif" font-size="62" fill="#8B0000" letter-spacing="2">XVI</text>
+    </svg>
+    <div class="brand-divider"></div>
+    <div>
+      <div class="tool-name">ATHENA</div>
+      <div class="tool-sub">XVI Sports Intelligence · Claim Investigator</div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <p class="hero-eyebrow">For Athletes 40–60 &nbsp;·&nbsp; Built for Survival, Not Summaries</p>
+    <h1 class="hero-headline">
+      You Were Fit Once.<br>
+      The Feed Is <span>Trying to Kill You.</span>
+    </h1>
+    <p class="hero-sub">
+      Every trending protocol was designed for a 24-year-old elite athlete.<br>
+      <strong>Athena investigates whether it actually applies to someone like you</strong> —
+      your age, your training volume, your body, your recovery window.
+      Not a summary. An investigation.
+    </p>
+    <div class="cta-group">
+      <a href="[YOUR_SIGNUP_URL]" class="btn-primary">Join the Waitlist</a>
+      <a href="#how-it-works" class="btn-secondary">See how it works →</a>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section class="problem-section" id="the-problem">
+    <p class="sec-label">The Problem</p>
+    <div class="section-divider"></div>
+
+    <div class="problem-callout">
+      <p class="callout-label">The Translation Gap</p>
+      <p>The research wasn't built for you. <strong>Zone 2. Cold plunges. 80/20 splits. HRV thresholds.</strong> Each one arrives with confidence — cited, endorsed, visualized — and each one is built on studies conducted on elite athletes in their twenties. The mechanisms transfer. The doses don't. The recovery assumptions don't. The timeline doesn't.</p>
+    </div>
+
+    <div class="problem-body">
+      <p>You are 40, 50, or somewhere in between. You were active once — maybe serious, maybe competitive. You've decided to get back. You follow researchers on social media. You listen to long-form podcasts. You read the studies, or at least the abstracts.</p>
+
+      <p>And that's exactly where it gets dangerous.</p>
+
+      <p>What happens when a 52-year-old who hasn't trained seriously in five years follows a protocol designed for a 24-year-old at peak fitness? At best: wasted months. At worst: overuse injury, cardiac stress, burnout — and the quiet conclusion that you're just too old for this now.</p>
+
+      <p><strong style="color: var(--text-primary)">You're not too old. You're working with the wrong intelligence.</strong></p>
+
+      <p>Existing tools summarize or prescribe. None of them trace where a claim came from. None of them tell you that the study everyone is citing was funded by a wearable company and conducted on athletes half your age with twice your recovery capacity. None of them name who benefits from the claim's current form.</p>
+
+      <p>This is not an information problem. It is a survival problem. And survival requires strategy — not summaries.</p>
+
+      <p style="color: var(--text-muted); font-family: var(--font-ui); font-size: 15px; letter-spacing: 0.04em; margin-top: 1.6rem;">Athena was named for the Greek goddess of wisdom and strategic warfare — the one who saw clearly in the dark, who read terrain before engaging. That is what this does.</p>
+    </div>
+  </section>
+
+  <!-- SOLUTION -->
+  <section class="solution-section" id="how-it-works">
+    <p class="sec-label">What Athena Does</p>
+    <div class="section-divider"></div>
+
+    <p style="max-width: 720px; margin-bottom: 2rem; font-size: 18px;">
+      Bring Athena a claim. It doesn't immediately tell you whether it's true or false.
+      It asks what you need to decide, what your training profile looks like, and where you encountered it.
+      Then it investigates — and produces a structured report you can actually act on.
+    </p>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <p class="feature-label">Profile-Calibrated Confidence</p>
+        <p>Every investigation ends with a confidence score built for <em>you</em> — your age, your training volume, your recovery capacity. Not a generic verdict. A verdict for someone who is 50 and returning from a two-year gap.</p>
+      </div>
+      <div class="feature-card">
+        <p class="feature-label">The Amplification Trace</p>
+        <p>Every claim gets traced: where it originated, how it traveled to your feed, what changed in translation, and who materially benefits from its widespread adoption. No other sports science tool does this systematically.</p>
+      </div>
+      <div class="feature-card">
+        <p class="feature-label">Source Conflict Mapping</p>
+        <p>When experts disagree, Athena names it — not smooths it over. The sections that cannot be skipped include: where sources conflict, what data should exist but doesn't, and what would flip the conclusion.</p>
+      </div>
+      <div class="feature-card">
+        <p class="feature-label">Structured Investigation Protocol</p>
+        <p>12 hard rules. 4 investigation modes. A fixed output sequence. The integrity is built into the architecture — Athena cannot skip the amplification trace, cannot produce a verdict, cannot summarize when it should investigate.</p>
+      </div>
+    </div>
+
+    <div class="diff-block">
+      <p class="diff-label">The Differentiator</p>
+      <p>The feed tells you a claim is widely circulating. <strong>Athena tells you whether widely circulating means well-supported.</strong> Those are not the same thing. In sports performance content, they are almost never the same thing.</p>
+    </div>
+  </section>
+
+  <!-- IMPACT -->
+  <section class="impact-section" id="impact">
+    <p class="sec-label">What Changes</p>
+    <div class="section-divider"></div>
+
+    <div class="impact-rows">
+      <div class="impact-row">
+        <div class="impact-icon">01</div>
+        <div class="impact-text">
+          <strong>Fewer bad training decisions</strong>
+          <p>Athletes who adopt protocols built for the wrong population waste training cycles and accumulate injury risk. Athena interrupts that cycle before the decision is made — not after the damage is done.</p>
+        </div>
+      </div>
+      <div class="impact-row">
+        <div class="impact-icon">02</div>
+        <div class="impact-text">
+          <strong>Protection from commercially amplified noise</strong>
+          <p>A significant portion of what reaches your feed is funded or framed by companies with a financial stake in its adoption. Athena names them — not as conspiracy, but as structural observation. The athlete who knows why something is in their feed makes a different decision.</p>
+        </div>
+      </div>
+      <div class="impact-row">
+        <div class="impact-icon">03</div>
+        <div class="impact-text">
+          <strong>Confidence calibrated to reality</strong>
+          <p>Generic sports science content gives a universal verdict. Athena gives a verdict for this person, at this age, at this training volume. That specificity is the difference between actionable and aspirational.</p>
+        </div>
+      </div>
+      <div class="impact-row">
+        <div class="impact-icon">04</div>
+        <div class="impact-text">
+          <strong>Recovered trust in your own reasoning</strong>
+          <p>Masters athletes burned by confident advice either follow everything uncritically or dismiss everything defensively. Athena gives a third option: structured skepticism with a clear procedure. You stop second-guessing your instincts and start knowing why they were right.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="before-after">
+      <div class="ba-card">
+        <p class="ba-label before">Before Athena</p>
+        <p>Read a claim. Feel uncertain. Search for confirmation. Find more confident voices. Adopt the protocol on social signal — or dismiss it on instinct. Neither decision is grounded.</p>
+      </div>
+      <div class="ba-card">
+        <p class="ba-label after">After Athena</p>
+        <p>Structured investigation. Evidence quality mapped. Source conflicts named. Amplification traced. Commercial interests surfaced. The decision is still yours — but now it's informed by something the feed cannot give you.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECONDARY CTA -->
+  <section class="cta-section">
+    <h2 class="cta-headline">
+      Stop training on<br><span>borrowed assumptions.</span>
+    </h2>
+    <p class="cta-sub">
+      Athena is in early access. Join the waitlist and be among the first athletes to investigate rather than follow.
+    </p>
+    <div class="cta-group">
+      <a href="[YOUR_SIGNUP_URL]" class="btn-primary">Join the Waitlist</a>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    ATHENA &nbsp;·&nbsp; XVI Sports Intelligence &nbsp;·&nbsp; Claim Investigator &nbsp;·&nbsp; Built for Athletes 40–60
+  </footer>
+
+</body>
+</html>
